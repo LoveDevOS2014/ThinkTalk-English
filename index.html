@@ -1,91 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ThinkTalk English</title>
-  <style>
-    body {
-      background: #FFFFFF;
-      color: #1e90ff;
-      font-family: Arial, sans-serif;
-      max-width: 700px;
-      margin: auto;
-      padding: 20px;
-    }
-
-    h2 {
-      text-align: center;
-      color: #1e90ff;
-      font-size: 32px;
-      margin-bottom: 20px;
-      letter-spacing: 1px;
-    }
-
-    #topbar {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      font-size: 18px;
-    }
-
-    select {
-      padding: 10px;
-      background: #FFFFFF;
-      color: #1e90ff;
-      border: 1px solid #1e90ff;
-      border-radius: 5px;
-    }
-
-    #messages {
-      height: 400px;
-      overflow-y: auto;
-      border: 1px solid #1e90ff;
-      padding: 10px;
-      margin-bottom: 15px;
-      background: #FFFFFF;
-      border-radius: 5px;
-    }
-
-    .msg {
-      background: #A3BBE6;
-      border-left: 3px solid #1e90ff;
-      padding: 8px;
-      margin-bottom: 10px;
-      border-radius: 5px;
-    }
-
-    .pseudo {
-      font-weight: bold;
-      color: #1e90ff;
-    }
-
-    input {
-      width: 100%;
-      padding: 12px;
-      margin: 8px 0;
-      border: 1px solid #1e90ff;
-      background: #FFFFFF;
-      color: #1e90ff;
-      font-size: 16px;
-      border-radius: 5px;
-    }
-
-    button {
-      width: 100%;
-      padding: 12px;
-      background: #1e90ff;
-      color: white;
-      border: none;
-      font-size: 16px;
-      cursor: pointer;
-      border-radius: 5px;
-      margin-top: 5px;
-    }
-
-    button:hover {
-      background: #0b60c0;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -93,7 +12,7 @@
 
 <div id="topbar">
   <span>Chat:</span>
-  <select id="salon" onchange="loadMessages()">
+  <select id="salon">
     <option value="general">#general</option>
     <option value="gaming">#gaming</option>
     <option value="music">#music</option>
@@ -103,115 +22,12 @@
 <div id="messages"></div>
 
 <input id="pseudo" placeholder="Choose a nickname">
-<button onclick="choosePseudo()">Validate nickname</button>
+<button id="choosePseudoBtn">Validate nickname</button>
 
 <input id="messageInput" placeholder="Write a message..." disabled>
-<button onclick="sendMessage()" id="sendBtn" disabled>Send</button>
+<button id="sendBtn" disabled>Send</button>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-  import { getDatabase, ref, push, onChildAdded, off, get, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-
-  // 🔥 Configuration Firebase
-  const firebaseConfig = {
-    apiKey: "AIzaSyCrgPMXzSyS6NXNajPxr0x_J-CTESOtp5w",
-    authDomain: "chat-github-6abb5.firebaseapp.com",
-    databaseURL: "https://chat-github-6abb5-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "chat-github-6abb5",
-    storageBucket: "chat-github-6abb5.firebasestorage.app",
-    messagingSenderId: "1038562300660",
-    appId: "1:1038562300660:web:b57b74a7539466e16384a1",
-    measurementId: "G-D91PGFZDJX"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-
-  let currentListener = null;
-
-  // Charger pseudo si déjà choisi
-  const pseudoInput = document.getElementById("pseudo");
-  const messageInput = document.getElementById("messageInput");
-  const sendBtn = document.getElementById("sendBtn");
-
-  if (localStorage.getItem("pseudo")) {
-    pseudoInput.value = localStorage.getItem("pseudo");
-    pseudoInput.disabled = true;
-    messageInput.disabled = false;
-    sendBtn.disabled = false;
-  }
-
-  // 🔵 Choose a unique nickname
-  window.choosePseudo = async function () {
-    const pseudo = pseudoInput.value.trim();
-
-    if (!pseudo) {
-      alert("Entre un pseudo.");
-      return;
-    }
-
-    const pseudoRef = ref(db, "pseudos/" + pseudo);
-    const snapshot = await get(pseudoRef);
-
-    if (snapshot.exists()) {
-      alert("Ce pseudo est déjà pris.");
-      return;
-    }
-
-    // Réserver le pseudo
-    await set(pseudoRef, true);
-
-    // Sauvegarder localement
-    localStorage.setItem("pseudo", pseudo);
-
-    pseudoInput.disabled = true;
-    messageInput.disabled = false;
-    sendBtn.disabled = false;
-
-    alert("Pseudo validé !");
-  };
-
-  // 🔵 Load chat room messages
-  function loadMessages() {
-    const salon = document.getElementById("salon").value;
-    const messagesDiv = document.getElementById("messages");
-    messagesDiv.innerHTML = "";
-
-    if (currentListener) off(currentListener);
-
-    const messagesRef = ref(db, "salons/" + salon);
-
-    currentListener = onChildAdded(messagesRef, (data) => {
-      const msg = data.val();
-      const div = document.createElement("div");
-      div.className = "msg";
-      div.innerHTML = `<span class="pseudo">${msg.pseudo}</span><br>${msg.text}`;
-      messagesDiv.appendChild(div);
-      messagesDiv.scrollTop = messagesDiv.scrollHeight;
-    });
-  }
-
-  loadMessages();
-
-  // 🔵 Send a message
-  window.sendMessage = function () {
-    const pseudo = localStorage.getItem("pseudo");
-    const text = messageInput.value.trim();
-    const salon = document.getElementById("salon").value;
-
-    if (!pseudo) {
-      alert("Choisis un pseudo d'abord.");
-      return;
-    }
-
-    if (!text) return;
-
-    const messagesRef = ref(db, "salons/" + salon);
-    push(messagesRef, { pseudo, text });
-
-    messageInput.value = "";
-  };
-</script>
+<script type="module" src="source.js"></script>
 
 </body>
 </html>
