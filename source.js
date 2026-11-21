@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getDatabase, ref, push, onChildAdded, off, get, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-// Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyCrgPMXzSyS6NXNajPxr0x_J-CTESOtp5w",
   authDomain: "chat-github-6abb5.firebaseapp.com",
@@ -15,97 +14,125 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-
 let currentListener = null;
 
 const pseudoInput = document.getElementById("pseudo");
 const messageInput = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
 const salonSelect = document.getElementById("salon");
+const choosePseudoBtn = document.getElementById("choosePseudoBtn");
+const chatForm = document.getElementById("chatForm");
+const profileName = document.getElementById("profileName");
 
-if (localStorage.getItem("pseudo")) {
-  pseudoInput.value = localStorage.getItem("pseudo");
+const savedPseudo = localStorage.getItem("pseudo");
+if (savedPseudo) setNickname(savedPseudo);
+
+function setNickname(pseudo) {
+  pseudoInput.value = pseudo;
   pseudoInput.disabled = true;
+  choosePseudoBtn.textContent = "Joined";
+  choosePseudoBtn.disabled = true;
   messageInput.disabled = false;
   sendBtn.disabled = false;
+  profileName.textContent = pseudo;
 }
 
-// Choose a unique nickname
 async function choosePseudo() {
   const pseudo = pseudoInput.value.trim();
-
   if (!pseudo) {
-    alert("Please enter a nickname.");
+    pseudoInput.focus();
     return;
   }
 
-  const pseudoRef = ref(db, "pseudos/" + pseudo);
-  const snapshot = await get(pseudoRef);
-
-  if (snapshot.exists()) {
-    alert("This nickname is already taken.");
-    return;
+  choosePseudoBtn.disabled = true;
+  try {
+    const pseudoRef = ref(db, "pseudos/" + encodeURIComponent(pseudo));
+    const snapshot = await get(pseudoRef);
+    if (snapshot.exists()) {
+      alert("This nickname is already taken.");
+      choosePseudoBtn.disabled = false;
+      return;
+    }
+    await set(pseudoRef, true);
+    localStorage.setItem("pseudo", pseudo);
+    setNickname(pseudo);
+  } catch (error) {
+    console.error("Unable to register nickname:", error);
+    alert("Unable to join the chat. Please try again.");
+    choosePseudoBtn.disabled = false;
   }
-
-  await set(pseudoRef, true);
-  localStorage.setItem("pseudo", pseudo);
-
-  pseudoInput.disabled = true;
-  messageInput.disabled = false;
-  sendBtn.disabled = false;
-
-  alert("Nickname validated!");
 }
 
-// Load chat room messages
 function loadMessages() {
   const salon = salonSelect.value;
   const messagesDiv = document.getElementById("messages");
-  messagesDiv.innerHTML = "";
+  messagesDiv.innerHTML = `<div class="welcome"><div class="welcome-icon">#</div><h1>Welcome to <span id="welcomeChannel">${salon}</span>!</h1><p>This is the beginning of the channel.</p></div>`;
 
   if (currentListener) off(currentListener);
-
   const messagesRef = ref(db, "salons/" + salon);
-
   currentListener = onChildAdded(messagesRef, (data) => {
     const msg = data.val();
-    const div = document.createElement("div");
+    const div = document.createElement("article");
     div.className = "msg";
 
+    const avatar = document.createElement("div");
+    avatar.className = "msg-avatar";
+    avatar.textContent = String(msg.pseudo).slice(0, 2).toUpperCase();
+
+    const meta = document.createElement("div");
+    meta.className = "msg-meta";
     const pseudo = document.createElement("span");
     pseudo.className = "pseudo";
     pseudo.textContent = msg.pseudo;
 
-    const text = document.createElement("span");
+    const text = document.createElement("div");
+    text.className = "msg-text";
     text.textContent = msg.text;
 
-    div.append(pseudo, document.createElement("br"), text);
+    meta.appendChild(pseudo);
+    div.append(avatar, meta, text);
     messagesDiv.appendChild(div);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
   });
+
+  document.getElementById("channelName").textContent = salon;
+  messageInput.placeholder = `Message #${salon}`;
 }
 
-// Send a message
-function sendMessage() {
+function sendMessage(event) {
+  event.preventDefault();
   const pseudo = localStorage.getItem("pseudo");
   const text = messageInput.value.trim();
   const salon = salonSelect.value;
 
   if (!pseudo) {
-    alert("Choose a nickname first.");
+    pseudoInput.focus();
     return;
   }
-
   if (!text) return;
 
-  const messagesRef = ref(db, "salons/" + salon);
-  push(messagesRef, { pseudo, text });
-
+  push(ref(db, "salons/" + salon), { pseudo, text });
   messageInput.value = "";
 }
 
-document.getElementById("choosePseudoBtn").addEventListener("click", choosePseudo);
-sendBtn.addEventListener("click", sendMessage);
+choosePseudoBtn.addEventListener("click", choosePseudo);
+chatForm.addEventListener("submit", sendMessage);
 salonSelect.addEventListener("change", loadMessages);
+
+pseudoInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    choosePseudo();
+  }
+});
+
+document.querySelectorAll(".channel").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".channel").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    salonSelect.value = button.dataset.channel;
+    loadMessages();
+  });
+});
 
 loadMessages();

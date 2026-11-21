@@ -3,31 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#5865f2">
+  <meta name="description" content="ThinkTalk English — a community chat space for English speakers.">
   <title>ThinkTalk English</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <aside class="sidebar" aria-label="Server navigation">
+    <div class="server-icon" aria-label="ThinkTalk English">TT</div>
+    <nav class="channel-list" aria-label="Chat channels">
+      <p class="channel-heading">TEXT CHANNELS</p>
+      <button class="channel active" type="button" data-channel="general"><span class="channel-symbol">#</span> general</button>
+      <button class="channel" type="button" data-channel="gaming"><span class="channel-symbol">#</span> gaming</button>
+      <button class="channel" type="button" data-channel="music"><span class="channel-symbol">#</span> music</button>
+    </nav>
+    <div class="profile-card">
+      <div class="avatar" aria-hidden="true">TT</div>
+      <div><strong id="profileName">Guest</strong><span>Online</span></div>
+    </div>
+  </aside>
 
-<h2>💬 ThinkTalk English</h2>
+  <main class="chat">
+    <header class="chat-header">
+      <div><span class="header-symbol">#</span><strong id="channelName">general</strong></div>
+      <span class="header-description">Community chat</span>
+    </header>
 
-<div id="topbar">
-  <span>Chat:</span>
-  <select id="salon">
-    <option value="general">#general</option>
-    <option value="gaming">#gaming</option>
-    <option value="music">#music</option>
+    <section id="messages" class="messages" aria-live="polite" aria-label="Messages">
+      <div class="welcome">
+        <div class="welcome-icon">#</div>
+        <h1>Welcome to <span id="welcomeChannel">general</span>!</h1>
+        <p>This is the beginning of the channel.</p>
+      </div>
+    </section>
+
+    <form class="composer" id="chatForm">
+      <div class="identity-row">
+        <input id="pseudo" autocomplete="nickname" maxlength="24" placeholder="Choose a nickname" aria-label="Nickname">
+        <button id="choosePseudoBtn" class="secondary-button" type="button">Join</button>
+      </div>
+      <div class="message-row">
+        <input id="messageInput" autocomplete="off" maxlength="500" placeholder="Message #general" disabled aria-label="Message">
+        <button id="sendBtn" type="submit" disabled aria-label="Send message">➤</button>
+      </div>
+    </form>
+  </main>
+
+  <select id="salon" class="visually-hidden" aria-label="Selected channel">
+    <option value="general">general</option>
+    <option value="gaming">gaming</option>
+    <option value="music">music</option>
   </select>
-</div>
-
-<div id="messages"></div>
-
-<input id="pseudo" placeholder="Choose a nickname">
-<button id="choosePseudoBtn">Validate nickname</button>
-
-<input id="messageInput" placeholder="Write a message..." disabled>
-<button id="sendBtn" disabled>Send</button>
-
-<script type="module" src="source.js"></script>
-
+  <script type="module" src="source.js"></script>
 </body>
 </html>
